@@ -1,31 +1,41 @@
 // Daily Reads: one pick a day from each topic, a full list per topic, and a Saved shelf.
 const M = Modifier, P = ColorProvider, { Normal, SemiBold, Bold } = FontWeight, mid = Alignment.CenterVertically;
-const K = { ground: P("#2046B4", "#132D77"), ink: P("#FFFFFF", "#FFFFFF"), soft: P("#CED6EF", "#BDC5D9"), box: P("#173796", "#0B1F5B"), accent: P("#F6DA6F", "#F6DA6F"), onAccent: P("#132D77", "#132D77"), track: P("#4665C1", "#495D96"), paper: P("#FFFFFF", "#EDEDED"), mate: P("#FFBFDC", "#FFBFDC"), mate2: P("#99EBAA", "#99EBAA") };
+
+// THEMES. The person picks one on the widget. In each: ground (top, foot), inks, and a tone for each topic. on: the ink on a tone.
+const themeOf = (name, top, foot, ink, soft, box, track, on, [ai, world, ideas, films, past, stack], more) => ({ name, top, foot, ink, soft, box, track, on, tones: { today: ink, ai, world, ideas, films, past, stack, saved: ink }, ...more });
+const YELLOW = "#F6DA6F", PINK = "#FFBFDC", MINT = "#99EBAA";
+const THEMES = {
+  multiverse: themeOf("Multiverse", P("#43208A", "#2B1460"), P("#1B0E42", "#0F0728"), "#FFFFFF", "#D9CDF5", P("#2A1560", "#1C0D45"), "#6A4BB0", "#1A0F3C", ["#4DE3F2", "#FFD24A", "#FF9ADD", "#8CF2A6", "#FFAE7A", "#CDB4FF"], { worlds: true }),
+  classic: themeOf("Classic", P("#2046B4", "#132D77"), P("#2046B4", "#132D77"), "#FFFFFF", P("#CED6EF", "#BDC5D9"), P("#173796", "#0B1F5B"), P("#4665C1", "#495D96"), "#132D77", [YELLOW, YELLOW, PINK, MINT, MINT, PINK]),
+  midnight: themeOf("Midnight", P("#1D2027", "#08090B"), P("#1D2027", "#08090B"), "#F2F3F5", "#B4B8C2", P("#2E323C", "#22252D"), "#4A4F5C", "#15171C", ["#8FC7FF", "#8FC7FF", "#E3B8FF", "#FFC98A", "#FFC98A", "#E3B8FF"]),
+  paper: themeOf("Paper", P("#F6F0E3", "#4A3D2A"), P("#F6F0E3", "#4A3D2A"), P("#2B2419", "#F3EAD8"), P("#5F5544", "#CDBFA5"), P("#E3D8C1", "#5E4F39"), P("#CDBFA3", "#7D6B50"), P("#FFFFFF", "#2C261D"), [P("#1F5590", "#A9CDF5"), P("#1F5590", "#A9CDF5"), P("#962A5C", "#F5B5D0"), P("#1F6238", "#A8DDB5"), P("#1F6238", "#A8DDB5"), P("#962A5C", "#F5B5D0")]),
+  forest: themeOf("Forest", P("#1E5A44", "#184A38"), P("#1E5A44", "#184A38"), "#FFFFFF", "#CFE3D8", P("#154534", "#0F3427"), "#4B8570", "#103226", ["#FFE08A", "#FFE08A", PINK, "#B9F0C8", "#B9F0C8", PINK]),
+};
 
 // SOURCES. Each topic has its feeds: [name, address, how many items to take, what its links contain]. Change them here, and the
 // site in "hosts" of widget.json: a widget can reach 8 sites at most.
 const PER_TOPIC = 7;
 const YOUTUBE = "https://www.youtube.com/feeds/videos.xml?channel_id=";
 const TOPICS = {
-  ai: { name: "AI news", short: "AI", icon: "laptop", tone: K.accent, feeds: [
+  ai: { name: "AI news", short: "AI", icon: "laptop", feeds: [
     ["Google AI", "https://blog.google/innovation-and-ai/technology/ai/rss/", 3],
     ["OpenAI", YOUTUBE + "UCXZCJLdBC09xxGZ6gcdrc6A", 2, "/watch"],
     ["Anthropic", YOUTUBE + "UCrDwWp7EBBv4NwvScIpBDOA", 2, "/watch"]] },
-  world: { name: "World", short: "World", icon: "globe", tone: K.accent, feeds: [
+  world: { name: "World", short: "World", icon: "globe", feeds: [
     ["BBC", "https://feeds.bbci.co.uk/news/world/rss.xml", PER_TOPIC]] },
-  ideas: { name: "Philosophy", short: "Ideas", icon: "lightbulb", tone: K.mate, rotate: true, feeds: [
+  ideas: { name: "Philosophy", short: "Ideas", icon: "lightbulb", rotate: true, feeds: [
     ["Aeon", "https://aeon.co/feed.rss", PER_TOPIC, "/essays/"]] },
-  films: { name: "Documentaries", short: "Films", icon: "camera", tone: K.mate2, rotate: true, feeds: [
+  films: { name: "Documentaries", short: "Films", icon: "camera", rotate: true, feeds: [
     ["DW", YOUTUBE + "UCW39zufHfsuGgpLviKh297Q", 4, "/watch"],
     ["Aeon", "https://aeon.co/feed.rss", 3, "/videos/"]] },
-  past: { name: "Past events", short: "Past", icon: "history", tone: K.mate2, rotate: true, feeds: [] },
-  stack: { name: "Substack", short: "Substack", icon: "email", tone: K.mate, rotate: true, feeds: [
+  past: { name: "Past events", short: "Past", icon: "history", rotate: true, feeds: [] },
+  stack: { name: "Substack", short: "Substack", icon: "email", rotate: true, feeds: [
     ["Astral Codex Ten", "https://www.astralcodexten.com/feed", 4],
     ["One Useful Thing", "https://www.oneusefulthing.org/api/v1/archive?sort=new&limit=8", 3]] },
 };
 const PAST_API = "https://api.wikimedia.org/feed/v1/wikipedia/en/onthisday/selected/";
-const VIEWS = { today: { name: "Today", short: "Today", icon: "sun", tone: K.paper }, ...TOPICS, saved: { name: "Saved", short: "Saved", icon: "bookmark", tone: K.paper } };
-const ORDER = Object.keys(VIEWS), KINDS = Object.keys(TOPICS), MAX_SAVED = 60, MAX_TITLE = 90;
+const VIEWS = { today: { name: "Today", short: "Today", icon: "sun" }, ...TOPICS, saved: { name: "Saved", short: "Saved", icon: "bookmark" }, themes: { name: "Themes", short: "Themes", icon: "palette" } };
+const CYCLE = Object.keys(VIEWS), ORDER = CYCLE.filter(id => id !== "themes"), KINDS = Object.keys(TOPICS), MAX_SAVED = 60, MAX_TITLE = 90;
 
 const say = (text, size, weight, color, m = M, more) => Text(String(text), m, { fontSize: size, fontWeight: weight, color, letterSpacing: 0, maxLines: 1, overflow: TextOverflow.Ellipsis, ...(more?.maxLines > 1 && size < 20 ? { lineHeight: size * 1.3 } : {}), ...more });
 
@@ -106,7 +116,7 @@ const show = (ctx, view) => { ctx.state.view = view; ctx.state.saved = ctx.state
 // The rows of the open view. A thin list goes on with today's picks under a heading.
 const rowsOf = ctx => {
   const { view, saved } = ctx.state, picks = picksOf(ctx);
-  if (view === "today") {   // the picks, then all the rest, one topic after the other
+  if (view === "today" || view === "themes") {   // the picks, then all the rest, one topic after the other
     const rest = Array.from({ length: PER_TOPIC }, (_, i) => KINDS.map(kind => { const a = listOf(ctx, kind)[i]; return a && { ...a, kind }; })).flat().filter(a => a && !picks.some(p => p.url === a.url));
     return [...picks, ...rest].slice(0, 42);
   }
@@ -129,10 +139,25 @@ const planOf = (titles, room, extra, w, want, scale) => {
 const savedCount = s => s.saved.filter(a => !a.off).length;
 const freshOf = (ctx, id) => id === "today" ? KINDS.reduce((n, kind) => n + freshOf(ctx, kind), 0) : listOf(ctx, id).filter(a => a.day || dayOf(a.at, ctx.timeZone) >= dayOf(ctx.now, ctx.timeZone)).length;
 
+// MULTIVERSE: two far worlds over the top corner, and stars
+const cosmos = (W, H) => Canvas(M.size(W, H), d => {
+  const R = Math.min(W * 0.42, H * 0.5, 150);
+  d.drawCircle({ color: Color("#FF5FC4").copy({ alpha: 0.13 }), radius: R, center: Offset(W - R * 0.35, R * 0.1) });
+  d.drawCircle({ color: Color("#4DE3F2").copy({ alpha: 0.13 }), radius: R * 0.72, center: Offset(W - R * 1.05, 0) });
+  const stars = Path();
+  for (let i = 0, x = 7; i < 26; i++) { x = (x * 16807) % 2147483647; const y = (x * 16807) % 2147483647, r = 0.8 + (i % 3) * 0.5, cx = x / 2147483647 * W, cy = y / 2147483647 * H; stars.addOval(Rect(cx - r, cy - r, cx + r, cy + r)); x = y; }
+  d.drawPath({ path: stars, color: Color.White.copy({ alpha: 0.11 }) });
+});
+// a topic's world: a planet of s dp with its orbit ring
+const planet = (s, tone, icon) => Box(M.size(s), { contentAlignment: Alignment.Center }, Canvas(M.matchParentSize(), { viewport: [36, 36] }, d => {
+  d.rotate({ degrees: -24, pivot: Offset(18, 18) }, () => d.drawOval({ color: tone, topLeft: Offset(1, 12.5), size: Size(34, 11), style: Stroke({ width: 2 }) }));
+  d.drawCircle({ color: tone, radius: 13, center: Offset(18, 18) });
+}), icon);
+
 widget = {
-  initialState: { view: "today", lists: {}, saved: [] },
+  initialState: { theme: "multiverse", view: "today", lists: {}, saved: [] },
   refreshMinutes: 60,
-  leftOut: { small: ["refresh", "open"], tall: ["open", "refresh"], large: ["next"] },
+  leftOut: { small: ["refresh", "open", "pick"], tall: ["open", "refresh", "pick"], large: ["next"] },
   async load(ctx) {
     const got = await Promise.allSettled(KINDS.map(kind => getTopic(kind, ctx)));
     const fresh = KINDS.filter((kind, i) => got[i].value?.length);
@@ -142,8 +167,10 @@ widget = {
   timeline(ctx) { return midnights(ctx.now, 2); },
   actions: {
     async refresh(ctx) { await widget.load(ctx); },
+    pick(ctx) { show(ctx, ctx.state.view === "themes" ? "today" : "themes"); },
+    theme(ctx, a) { ctx.state.theme = a.id; },
     open(ctx, a) { show(ctx, a.view); },
-    next(ctx) { show(ctx, ORDER[(ORDER.indexOf(ctx.state.view) + 1) % ORDER.length]); },
+    next(ctx) { show(ctx, CYCLE[(CYCLE.indexOf(ctx.state.view) + 1) % CYCLE.length]); },
     save(ctx, a) {
       const s = ctx.state, old = s.saved.find(b => b.url === a.url);
       if (old) { if (!old.off || savedCount(s) < MAX_SAVED) old.off = !old.off; return; }   // an item taken off stays in its place until the view changes
@@ -152,26 +179,27 @@ widget = {
     },
   },
   render(ctx) {
-    const W = ctx.width, H = ctx.height, s = ctx.state, scale = ctx.fontScale, E = W < 150 || H < 130 ? 16 : 20;
+    const W = ctx.width, H = ctx.height, s = ctx.state, K = THEMES[s.theme] ?? THEMES.multiverse, picking = s.view === "themes", scale = ctx.fontScale, E = W < 150 || H < 130 ? 16 : 20;
     const small = ctx.size === "small", large = ctx.size === "large", flat = H < 160 && !small, narrow = W < 250, tiny = small && (W < 150 || H < 190);
-    const view = VIEWS[s.view], mixed = s.view === "today" || s.view === "saved", today = dayOf(ctx.now, ctx.timeZone), keys = large && H >= 360, full = savedCount(s) >= MAX_SAVED;
+    const view = VIEWS[s.view], mixed = s.view === "today" || s.view === "saved", today = dayOf(ctx.now, ctx.timeZone), keys = large && H >= 360 && !picking, full = savedCount(s) >= MAX_SAVED;
     const when = a => { const d = a.at ? dayOf(a.at, ctx.timeZone) : NaN; return isNaN(d) ? "" : d >= today ? "today" : d === today - 1 ? "yesterday" : sayDay(d, ctx.locale, { month: "short", day: "numeric" }); };
 
     // the head: the open view, whose name goes to the next one, and Refresh
     const title = say(narrow ? view.short : view.name, W < 150 ? 15 : 17, Bold, K.ink);
-    const fresh = s.view === "saved" ? 0 : freshOf(ctx, s.view), news = W < 330 ? "" : s.view === "today" ? sayDay(today, ctx.locale) + (fresh ? " · " + fresh + " new" : "") : fresh ? fresh + " new today" : "";
+    const fresh = s.view === "saved" ? 0 : freshOf(ctx, s.view), news = picking || W < 356 ? "" : s.view === "today" ? sayDay(today, ctx.locale) + (fresh ? " · " + fresh + " new" : "") : fresh ? fresh + " new today" : "";
     const date = keys && news ? say(news, 15, Normal, K.soft, M.padding({ start: 8 })) : null;
     const next = Icon("caretRight", M.size(20), { tint: K.ink, contentDescription: "Next topic" });
     const head = Row(M.fillMaxWidth().height(36).padding({ start: E, end: E }), { verticalAlignment: mid },
-      keys ? Row(M.weight(1), { verticalAlignment: mid }, title, date)
+      keys || (picking && large) ? Row(M.weight(1), { verticalAlignment: mid }, title, date)
         : Row(M.weight(1).fillMaxHeight().clickable(action("next")), { verticalAlignment: mid, horizontalArrangement: Arrangement.spacedBy(4) }, title, next),
-      small || W < 170 ? null : IconButton(M.size(20).requiredSize(32), { onClick: action("refresh") }, Icon("arrowClockwise", M.size(20), { tint: K.soft, contentDescription: "Refresh" })));
+      W < 250 ? null : [IconButton(M.size(20).requiredSize(32), { onClick: action("pick") }, Icon("palette", M.size(20), { tint: picking ? K.ink : K.soft, contentDescription: picking ? "Close themes" : "Themes" })), Spacer(M.width(16))],
+      small || W < 170 ? null : IconButton(M.size(20).requiredSize(32), { onClick: action("refresh") }, Icon("arrowClockwise", M.size(20), { tint: picking ? K.ink : K.soft, contentDescription: "Refresh" })));
 
     // large: one key for each topic, in its color. Over the keys a bar shows how much of the topic is new today
     const perLine = W >= 356 ? 8 : 4, chartHigh = perLine === 8 ? 40 : 0;
     const chart = chartHigh ? Chart(M.fillMaxWidth().height(chartHigh).padding({ horizontal: 16, bottom: 4 }), { type: "bar", xAxis: false, yAxis: false, domain: [0, PER_TOPIC], barWidth: 0.5, barRadius: 4,
-      data: ORDER.map(id => { const n = TOPICS[id] ? freshOf(ctx, id) : 0; return { x: VIEWS[id].short, y: TOPICS[id] ? Math.max(n, 0.6) : 0, color: n ? VIEWS[id].tone : K.track }; }) }) : null;
-    const key = id => { const v = VIEWS[id], on = id === s.view; return Box(M.weight(1).height(36).background(on ? v.tone : K.box, RoundedCornerShape(12)).selectable(on, action("open", { view: id })), { contentAlignment: Alignment.Center }, Icon(v.icon, M.size(20), { tint: on ? K.onAccent : v.tone, contentDescription: v.name })); };
+      data: ORDER.map(id => { const n = TOPICS[id] ? freshOf(ctx, id) : 0; return { x: VIEWS[id].short, y: TOPICS[id] ? Math.max(n, 0.6) : 0, color: n ? K.tones[id] : K.track }; }) }) : null;
+    const key = id => { const v = VIEWS[id], on = id === s.view; return Box(M.weight(1).height(36).background(on ? K.tones[id] : K.box, RoundedCornerShape(12)).selectable(on, action("open", { view: id })), { contentAlignment: Alignment.Center }, Icon(v.icon, M.size(20), { tint: on ? K.on : K.tones[id], contentDescription: v.name })); };
     const keyLines = keys ? [chart, ...Array.from({ length: 8 / perLine }, (_, i) => Row(M.fillMaxWidth().padding({ horizontal: 16, bottom: 6 }), { horizontalArrangement: Arrangement.spacedBy(4) }, ORDER.slice(i * perLine, (i + 1) * perLine).map(key)))] : null;
 
     // the rows: as many as show whole
@@ -182,25 +210,35 @@ widget = {
     const sourced = large && plans[0].k >= Math.min(4, plans[1].k), plan = plans[sourced ? 0 : 1], k = small || flat ? 1 : plan.k;
 
     const mark = a => { const on = isSaved(s, a.url); return a.url && !a.linkOnly
-      ? Box(M.size(32).clickable(action("save", { url: a.url }), { enabled: on || !full }), { contentAlignment: Alignment.Center }, Icon(on ? "bookmarkFilled" : "bookmark", M.size(20), { tint: on ? K.accent : K.soft, contentDescription: on ? "Saved, " + a.title : "Save, " + a.title })) : null; };
+      ? Box(M.size(32).clickable(action("save", { url: a.url }), { enabled: on || !full }), { contentAlignment: Alignment.Center }, Icon(on ? "bookmarkFilled" : "bookmark", M.size(20), { tint: on ? K.tones.world : K.soft, contentDescription: on ? "Saved, " + a.title : "Save, " + a.title })) : null; };
     const words = a => say(a.title, plan.size, SemiBold, K.ink, M, { maxLines: 9, lineHeight: plan.size * 1.2 });
-    const topicWord = a => say(TOPICS[a.kind].short, 13, SemiBold, TOPICS[a.kind].tone);
+    const topicName = a => say(TOPICS[a.kind].short, 13, SemiBold, K.tones[a.kind]);
+    const topicWord = a => K.worlds && W >= 170 ? Row(M, { verticalAlignment: mid, horizontalArrangement: Arrangement.spacedBy(6) }, planet(20, K.tones[a.kind]), topicName(a)) : topicName(a);
     const source = (a, room) => { const text = [[a.from, when(a)].filter(x => x).join(" · "), a.from].find(t => linesOf(t, 13 * scale, room) === 1); return text ? say(text, 13, Normal, K.soft) : topicWord(a); };
-    const tile = a => Box(M.size(36).background(TOPICS[a.kind].tone, RoundedCornerShape(12)).clickable(action("open", { view: a.kind })), { contentAlignment: Alignment.Center }, Icon(TOPICS[a.kind].icon, M.size(20), { tint: K.onAccent, contentDescription: "Open " + TOPICS[a.kind].name }));
-    const bar = a => Box(M.width(36), { contentAlignment: Alignment.CenterStart }, Box(M.size(8, 36).background(TOPICS[a.kind].tone, CircleShape)));
+    const tile = a => K.worlds ? Box(M.size(36).clickable(action("open", { view: a.kind })), planet(36, K.tones[a.kind], Icon(TOPICS[a.kind].icon, M.size(16), { tint: K.on, bold: true, contentDescription: "Open " + TOPICS[a.kind].name }))) : Box(M.size(36).background(K.tones[a.kind], RoundedCornerShape(12)).clickable(action("open", { view: a.kind })), { contentAlignment: Alignment.Center }, Icon(TOPICS[a.kind].icon, M.size(20), { tint: K.on, contentDescription: "Open " + TOPICS[a.kind].name }));
+    const bar = a => Box(M.width(36), { contentAlignment: Alignment.CenterStart }, Box(M.size(8, 36).background(K.tones[a.kind], CircleShape)));
 
-    const tinyRow = a => Column(M.weight(1), { verticalArrangement: Arrangement.spacedBy(8) }, Box(M.size(32, 6).background(TOPICS[a.kind].tone, CircleShape)), words(a));
+    const tinyRow = a => Column(M.weight(1), { verticalArrangement: Arrangement.spacedBy(8) }, Box(M.size(32, 6).background(K.tones[a.kind], CircleShape)), words(a));
     const narrowRow = a => Column(M.weight(1), { verticalArrangement: Arrangement.Center }, words(a),
       Row(M.fillMaxWidth().height(32), { verticalAlignment: mid }, Box(M.weight(1), mixed || a.linkOnly ? topicWord(a) : source(a, w - 32)), mark(a)));
     const wideRow = a => Row(M.weight(1).fillMaxWidth(), { verticalAlignment: mid, horizontalArrangement: Arrangement.spacedBy(12) }, mixed || a.linkOnly ? tile(a) : bar(a),
       Column(M.weight(1), { verticalArrangement: Arrangement.spacedBy(4) }, words(a), sourced ? source(a, w) : null), mark(a));
-    const flatRow = a => Row(M.weight(1).fillMaxWidth(), { verticalAlignment: mid, horizontalArrangement: Arrangement.spacedBy(12) }, Box(M.size(8, 36).background(TOPICS[a.kind].tone, CircleShape)), Box(M.weight(1), words(a)));
+    const flatRow = a => Row(M.weight(1).fillMaxWidth(), { verticalAlignment: mid, horizontalArrangement: Arrangement.spacedBy(12) }, Box(M.size(8, 36).background(K.tones[a.kind], CircleShape)), Box(M.weight(1), words(a)));
     const row = (i, a) => a.heading ? Box(M.fillMaxWidth().fillParentMaxHeight(1 / k).padding({ horizontal: E, vertical: 8 }), { contentAlignment: Alignment.CenterStart }, say(a.heading, 15, Normal, K.soft, M, { maxLines: 2 }))
       : Column(M.fillMaxWidth().fillParentMaxHeight(1 / k).clickable(openUrl(a.url ?? null)).padding({ start: E, end: narrow ? E : flat ? 14 : E - 6 }), i && k > 1 ? HorizontalDivider(M, { color: K.track }) : null, flat ? flatRow(a) : tiny ? tinyRow(a) : narrow ? narrowRow(a) : wideRow(a));
     const list = LazyColumn(M.weight(1), itemsIndexed(rows, { key: (i, a) => a.key ?? a.url }, row));
 
-    return MaterialTheme({ colorScheme: { primary: K.accent, onPrimary: K.onAccent } }, Surface({ color: K.ground, contentColor: K.ink },
-      flat ? Row(M.fillMaxSize().padding({ vertical: 8, end: E }), { verticalAlignment: mid }, list, Box(M.size(40).background(K.box, CircleShape).clickable(action("next")), { contentAlignment: Alignment.Center }, next))
-        : Column(M.fillMaxSize().padding({ top, bottom: foot }), head, keyLines, list)));
+    // the picker: each theme is a plate in its own colors, on a tone that no theme has as its ground
+    const per = Math.max(1, Math.min(5, Math.floor(room / (44 * Math.min(scale, 1.3)))));
+    const plate = id => { const t = THEMES[id], on = t === K; return Box(M.fillMaxWidth().fillParentMaxHeight(1 / per).padding({ horizontal: 16, vertical: 3 }),
+      Row(M.fillMaxSize().background(Brush.verticalGradient([t.top, t.foot]), RoundedCornerShape(12)).border(on ? 3 : 1, on ? K.ink : K.track, RoundedCornerShape(12)).selectable(on, action("theme", { id })).padding({ horizontal: W < 150 ? 8 : 14 }), { verticalAlignment: mid, horizontalArrangement: Arrangement.spacedBy(6) },
+        say(t.name, W < 170 ? 13 : 15, on ? Bold : SemiBold, t.ink, M.weight(1)),
+        W < 300 || flat ? null : ["ai", "ideas", "films"].map((kind, i) => t.worlds ? planet(16 + 4 * i, t.tones[kind]) : Box(M.size(10 + 4 * i).background(t.tones[kind], CircleShape))),
+        W < 170 ? null : Box(M.size(20), on ? Icon("check", M.size(20), { tint: t.ink, bold: true, contentDescription: "In use" }) : null))); };
+    const body = picking ? LazyColumn(M.weight(1), items(Object.keys(THEMES), { key: id => id }, plate)) : list;
+
+    return MaterialTheme({ colorScheme: { primary: K.tones.world, onPrimary: K.on } }, Surface({ color: picking ? K.track : K.worlds ? Brush.verticalGradient([K.top, K.foot]) : K.top, contentColor: K.ink }, Box(M.fillMaxSize(), K.worlds && !picking ? cosmos(W, H) : null,
+      flat ? Row(M.fillMaxSize().padding({ vertical: 8, end: E }), { verticalAlignment: mid }, body, Box(M.size(40).background(K.box, CircleShape).clickable(action("next")), { contentAlignment: Alignment.Center }, next))
+        : Column(M.fillMaxSize().padding({ top, bottom: foot }), head, keyLines, body))));
   },
 };
