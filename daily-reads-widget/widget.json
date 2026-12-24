@@ -1,0 +1,20 @@
+{"harness": "2.0", "platform": "android", 
+  "name": "Daily Reads",
+  "prompt": "Make an android homescreen widget for reading stuff every day: it could be latest official AI news, philosophy, documentary, past events, overall world news and any other things if I want to read some day, Substack too",
+  "look": {
+    "level": 3,
+    "style": "Topic colors",
+    "move": "colors",
+    "idea": "One real title to read today from each topic",
+    "hero": "none: the head line Today and the titles",
+    "archetype": "color-coded list",
+    "palette": "deep blue ground, white titles, yellow for news, pink for ideas, mint for stories",
+    "type": "Default, head 17 Bold, titles 15 SemiBold, sources 13"
+  },
+  "hosts": ["www.bbc.co.uk", "blog.google", "feeds.bbci.co.uk", "aeon.co", "www.youtube.com", "api.wikimedia.org", "www.astralcodexten.com", "www.oneusefulthing.org"],
+  "connector": null,
+  "updates": [
+    {"kind": "poll", "origin": "inferred", "minutes": 60},
+    {"kind": "clock", "origin": "asked", "words": "every day", "every": 1440}
+  ]
+}
